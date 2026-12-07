@@ -39,6 +39,19 @@ while True:
             cv2.putText(cuadro, str(numero), (x + 6, y - 6),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
 
+        # Contar dedos levantados (sin pulgar por ahora)
+        dedos = 0
+        for punta in [8, 12, 16, 20]:
+            articulacion = punta - 2
+            if mano[punta].y < mano[articulacion].y:   # mi regla: punta más arriba = y menor
+                dedos = dedos + 1
+
+        # Mostrar el número grande en pantalla
+        cv2.putText(cuadro, f"Dedos: {dedos}", (20, 60),
+                    cv2.FONT_HERSHEY_SIMPLEX, 2, (0, 255, 255), 4)
+
+    cv2.imshow("Contador de dedos", cuadro)
+
     cv2.imshow("Contador de dedos", cuadro)
 
     if cv2.waitKey(1) & 0xFF == ord("q"):
