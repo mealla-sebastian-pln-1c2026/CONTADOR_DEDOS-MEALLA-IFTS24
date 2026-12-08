@@ -156,16 +156,22 @@ Hay dos fuentes de error posibles, y conviene distinguirlas:
 
 ### Conclusiones
 *(Completar después de probar: ¿qué falló más, el modelo o mi regla? ¿Qué cambiarías primero?)*
-
--
--
+- Falló mucho más mi regla que el modelo: MediaPipe encontró la mano casi siempre
+  (con poca luz, lejos, con fondo cargado, con distintos tonos de piel y tamaños),
+  pero mi conteo solo funciona con la mano vertical y de frente.
+- El modelo falla cuando la mano está tapada (guantes, objetos) o no es una mano real (dibujo).
+- Lo primero que cambiaría es la regla: en vez de comparar solo la `y`, compararía
+  distancias a la muñeca (punto 0), que no dependen de cómo esté girada la mano.
 
 **Sesgo de diseño:** mi regla supone que el usuario muestra la mano **vertical, con la palma hacia la cámara y de frente**. Es un supuesto mío, no del modelo. Una app real tendría que funcionar en cualquier orientación, por ejemplo comparando **distancias** a la muñeca en lugar de comparar solo la coordenada `y`.
 
 ---
 
 ## 7. Qué me gustaría explorar después
-*(Se completa al final.)*
+- Mejorar la regla con distancias para que funcione con la mano girada.
+- v2: usar la cantidad de dedos para elegir un modo (dibujar, volumen, diapositivas).
+- Detectar dos manos (num_hands=2) y contar hasta 10.
+- Pasarlo a JavaScript para que corra en el navegador y se pueda probar desde un link.
 
 ---
 
