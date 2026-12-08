@@ -111,14 +111,56 @@ Ejemplo: punta en `y = 0.3` y articulación en `y = 0.5`. Como 0.3 < 0.5, el ded
 ---
 
 ## 6. Pruebas, límites y sesgos
-*(Se completa al probar.)* Cosas para probar:
-- [ ] Con poca luz y a contraluz
-- [ ] Con la mano de costado o inclinada
-- [ ] Con la mano boca abajo (¿la regla de la `y` sigue sirviendo?)
-- [ ] Con dos manos a la vez
-- [ ] Lejos y cerca de la cámara
-- [ ] Con otras personas (distintos tonos de piel, tamaños de mano)
-- [ ] Con guantes o con un objeto en la mano
+
+### Método
+Antes de cada prueba escribí qué **esperaba** que pasara según cómo funciona mi regla (hipótesis). Después lo probé con la app (`uv run main.py`) y anoté lo que **realmente** pasó. Cuando el resultado no coincide con la hipótesis, intento explicar por qué.
+
+Hay dos fuentes de error posibles, y conviene distinguirlas:
+- **Falla el modelo:** MediaPipe no encuentra la mano o pone los puntos en lugares equivocados (se ve en los puntos verdes dibujados).
+- **Falla mi regla:** los puntos están bien ubicados, pero mi comparación de `x` / `y` no sirve para esa posición de la mano.
+
+### A. Posición de la mano (pone a prueba **mi regla**)
+
+| # | Prueba | Hipótesis (lo que espero) | Resultado observado | ¿Coincide? |
+|---|---|---|---|---|
+| A1 | Mano derecha, palma a la cámara, de 0 a 5 dedos | Cuenta bien: es la posición para la que diseñé la regla. | Contó bien de 0 a 5. | ✅ |
+| A2 | Lo mismo con la mano izquierda | Cuenta bien, porque el pulgar usa la regla de la mano izquierda. | Contó bien de 0 a 5. | ✅ |
+| A3 | Mano de **dorso** (uñas a la cámara), 5 dedos | Los 4 dedos bien, pero el **pulgar falla**: al girar la mano queda del otro lado y mi regla de la `x` se invierte. | Contó 4: no contó el pulgar. | ✅ |
+| A4 | Mano **acostada** (dedos apuntando hacia un costado) | Falla: los dedos estirados ya no tienen la punta "más arriba", así que la regla de la `y` no sirve. | No sirve: no cuenta los dedos porque las puntas no quedan hacia arriba. | ✅ |
+| A5 | Mano **apuntando hacia abajo** | Cuenta 0 o casi 0 con dedos estirados: la punta queda más abajo que la articulación. | Con los dedos estirados hacia abajo no los cuenta. | ✅ |
+| A6 | **Puño hacia la cámara** (dedos hacia el lente) | Resultado errático: todos los puntos quedan casi a la misma altura y la diferencia de `y` es mínima. | Con el puño hacia la cámara no puede contar; solo cuenta cuando abro la mano. | Parcial: falla, pero no de forma errática |
+| A7 | Mano **inclinada** unos 45° | Puede fallar en los dedos de los costados (índice o meñique) según para dónde incline. | Falla cuando la inclino hacia la izquierda. | ✅ |
+| A8 | Dedo **a medio doblar** | Lo cuenta como levantado o no según pase la articulación: la regla es todo o nada. | A medio doblar no cuenta bien; solo lo cuenta cuando lo levanto del todo. | ✅ |
+
+### B. Condiciones de la imagen (pone a prueba **el modelo**)
+
+| # | Prueba | Hipótesis | Resultado observado | ¿Coincide? |
+|---|---|---|---|---|
+| B1 | Poca luz (luz apagada, solo la pantalla) | Los puntos tiemblan más o la mano se pierde por momentos. | Detecta la mano, pero le cuesta contar. | ✅ |
+| B2 | **Contraluz** (ventana detrás) | La mano queda oscura y el modelo detecta peor. | La detección es muy baja. | ✅ |
+| B3 | Mano **lejos** de la cámara (más de 2 m) | La mano ocupa pocos píxeles y deja de detectarla. | Sí la detecta, siempre que haya buena luz. | ❌ Anduvo mejor de lo esperado |
+| B4 | Mano **muy cerca** (cortada por el borde) | Inventa la posición de los puntos que quedan fuera de la imagen. | Si la cámara no capta la mano entera, no la detecta. | ❌ No inventa puntos: directamente no la detecta |
+| B5 | Fondo con muchas cosas, o una cara detrás | Puede confundirse un poco, pero en general la encuentra. | La encuentra. | ✅ |
+| B6 | **Dos manos** a la vez | Solo detecta y cuenta una, porque puse `num_hands=1`. | Solo detecta una mano. | ✅ |
+| B7 | Mover la mano **rápido** | El número parpadea o se pierde por un momento (imagen movida). | Sigue detectando la mano, pero el conteo se pierde. | ✅ |
+
+### C. Diversidad y sesgos (pone a prueba **el modelo**)
+
+| # | Prueba | Hipótesis | Resultado observado | ¿Coincide? |
+|---|---|---|---|---|
+| C1 | Otras personas: distintos tonos de piel | Debería andar parecido: Google dice que entrenó con manos diversas. Lo verifico con las personas que pueda. | Anda bien con otros tonos de piel. | ✅ |
+| C2 | Manos de distinto tamaño (por ejemplo, un chico) | Debería funcionar, porque la regla compara puntos de la misma mano y no depende del tamaño. | Funciona con manos de distintos tamaños. | ✅ |
+| C3 | Con **guantes** | Puede fallar, si el modelo vio pocas manos con guantes al entrenarse. | Falla con guantes. | ✅ |
+| C4 | Sosteniendo un **objeto** (celular, lapicera) | Los dedos tapados se ubican mal y el conteo falla. | Con un objeto en la mano falla a veces. | ✅ |
+| C5 | Mostrarle a la cámara una **foto o dibujo** de una mano | Probablemente la detecte: el modelo no distingue una mano real de una imagen de una mano. | No detecta la mano dibujada. | ❌ No la detecta: el dibujo no se parece lo suficiente a las manos con las que se entrenó |
+
+### Conclusiones
+*(Completar después de probar: ¿qué falló más, el modelo o mi regla? ¿Qué cambiarías primero?)*
+
+-
+-
+
+**Sesgo de diseño:** mi regla supone que el usuario muestra la mano **vertical, con la palma hacia la cámara y de frente**. Es un supuesto mío, no del modelo. Una app real tendría que funcionar en cualquier orientación, por ejemplo comparando **distancias** a la muñeca en lugar de comparar solo la coordenada `y`.
 
 ---
 
